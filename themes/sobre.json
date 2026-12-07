@@ -10,10 +10,10 @@
     "badge_fond": "#fafafa",
     "badge_texte": "#0b0b0f",
     "flash": "#fafafa",
-    "intensite": 0,
+    "intensite": 100,
     "opacite_fond": 88,
-    "contour": 1,
-    "arrondi": 14,
+    "contour": 3,
+    "arrondi": 26,
     "police": "hanken",
     "taille_montant": 42,
     "taille_titre": 13

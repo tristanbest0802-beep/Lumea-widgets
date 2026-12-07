@@ -10,10 +10,10 @@
     "badge_fond": "#ffd23f",
     "badge_texte": "#1a1a1a",
     "flash": "#ffd23f",
-    "intensite": 60,
+    "intensite": 100,
     "opacite_fond": 80,
-    "contour": 4,
-    "arrondi": 0,
+    "contour": 3,
+    "arrondi": 26,
     "police": "pixel",
     "taille_montant": 30,
     "taille_titre": 11

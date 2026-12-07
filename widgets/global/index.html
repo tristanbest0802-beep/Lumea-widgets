@@ -53,6 +53,9 @@
     text-align: center;
     box-shadow: var(--glow);
     opacity: var(--opacity);
+    /* same frame for every theme (Néon violet's): the font changes, the box does not */
+    box-sizing: border-box; min-width: 480px; min-height: 150px;  /* fits 12 345,67 $ in the widest font */
+    display: flex; flex-direction: column; justify-content: center;
   }
   /* "Néon qui respire": a stronger glow laid over the frame, faded in and out. Only its opacity moves,
      so the browser never redraws the shadow itself: no flicker, even in a busy OBS scene. */
@@ -224,7 +227,9 @@ function flashVars(c) {
   return { '--flash': c, '--flash-glow': `0 0 28px ${rgba(c, 0.95)}, 0 0 60px ${rgba(c, 0.55)}, `
                                         + `inset 0 0 18px ${rgba(c, 0.6)}` };
 }
+let showPaliers = true;          // option « Flash des paliers » du style
 function flashPalier(color) {
+  if (!showPaliers) return;
   for (const k of ['--flash', '--flash-glow']) {
     if (color) boxEl.style.setProperty(k, flashVars(color)[k]); else boxEl.style.removeProperty(k);
   }
@@ -574,6 +579,7 @@ function applyStyle(st) {
   titleEl.style.display = st.afficher_titre ? '' : 'none';
   teamEl.style.display = st.afficher_equipe ? '' : 'none';
   showBadge = st.afficher_badge;
+  showPaliers = st.afficher_paliers !== false;
   // Only the option of the style decides. The "animations" setting of Windows is not read: it is the
   // comfort of the person at the PC, the widget is drawn for the viewers of the stream.
   const reduit = !!st.animations_reduites;

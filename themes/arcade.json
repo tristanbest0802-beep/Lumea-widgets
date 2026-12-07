@@ -10,10 +10,10 @@
     "badge_fond": "#39ff88",
     "badge_texte": "#062414",
     "flash": "#39ff88",
-    "intensite": 80,
+    "intensite": 100,
     "opacite_fond": 85,
-    "contour": 4,
-    "arrondi": 6,
+    "contour": 3,
+    "arrondi": 26,
     "police": "arcade",
     "taille_montant": 44,
     "taille_titre": 20
