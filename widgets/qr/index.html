@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Lumea · QR code</title>
+<link rel="stylesheet" href="/widgets/qr/qr.css">
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  .card { width: min(88vw, 72dvh); }
+  .scene-box { width: min(100vw, calc(100dvh * 16 / 9)); }
+  .scene-box.portrait { width: min(100vw, calc(100dvh * 9 / 16)); }
+  .hide { display: none; }
+</style>
+<style id="userCss"></style>
+</head>
+<body>
+<div class="card" id="card"><canvas id="base"></canvas><canvas id="qr" class="qr"></canvas>
+  <div class="html" id="html"></div><div class="fx" id="fx"></div></div>
+<div class="scene-box hide" id="sceneBox"></div>
+<script src="/widgets/qr/qr.js"></script>
+<script>
+  // Source navigateur OBS conseillée : 800 x 1000 ; scène Aurora : 1920 x 1080 ou 1080 x 1920. La carte suit l'onglet QR code de Lumea (relue toutes les 2 s).
+  const $ = id => document.getElementById(id);
+  const els = { card: $("card"), base: $("base"), qr: $("qr"), html: $("html"), fx: $("fx"), css: $("userCss") };
+  const F = new URLSearchParams(location.search).get("f");  // ?f=portrait : la version verticale
+  let shown = "";
+  async function tick() {
+    try {
+      const r = await fetch("/api/qr?f=" + (F === "portrait" ? "portrait" : "landscape"), { cache: "no-store" });
+      if (r.ok) {
+        const text = await r.text();
+        if (text !== shown) {
+          const c = JSON.parse(text);
+          const rows = await QR.matrix(c);
+          await QR.fonts(c);
+          const aurora = c.layout === "aurora";
+          els.card.classList.toggle("hide", aurora);
+          if (aurora) QR.scene($("sceneBox"), c, rows, els.css);  // retire aussi "hide" (className refait)
+          else { $("sceneBox").classList.add("hide"); QR.draw(els, c, rows, 1040); }
+          shown = text;
+        }
+      }
+    } catch (e) {
+      console.error(e);  // serveur arrêté ou lien refusé : la dernière carte reste affichée
+    }
+    setTimeout(tick, 2000);
+  }
+  tick();
+</script>
+</body>
+</html>

@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lumea · éditeur de QR code</title>
+<link rel="stylesheet" href="/widgets/qr/qr.css">
+<style>
+  @font-face { font-family: "IBM Plex Sans"; font-weight: 400; src: url("/app-fonts/IBMPlexSans-Regular.ttf"); }
+  @font-face { font-family: "IBM Plex Sans"; font-weight: 700; src: url("/app-fonts/IBMPlexSans-Bold.ttf"); }
+  /* couleurs de la fenêtre Lumea (lumea/app/theme.py) */
+  :root {
+    --bg: #0E1535; --tile: #121B42; --line: #1E2852; --line-btn: #2A3670; --text: #F3F5FC; --muted: #A3ACD1;
+    --accent: #1F4FE0; --accent-hover: #3563E8; --accent-soft: #1A2A6B; --cyan: #3DD9E8;
+    --ok: #3DDC97; --warn: #FFB547; --err: #FF5A6E; --check: rgba(255, 255, 255, .05);
+  }
+  :root[data-theme="light"] {
+    --bg: #FFFFFF; --tile: #EEF1F5; --line: #D5DCE4; --line-btn: #B9C3CF; --text: #141A22; --muted: #4A5563;
+    --accent: #1F5FCC; --accent-hover: #1A50AD; --accent-soft: #DCE7F8; --cyan: #0B6E78;
+    --ok: #1E7F4F; --warn: #8A5A00; --err: #C23A3A; --check: rgba(0, 0, 0, .05);
+  }
+  * { box-sizing: border-box; }
+  html[data-theme] { background: var(--bg) !important; }  /* passe devant le damier de l'aperçu */
+  body { margin: 0; min-height: 100dvh; background: var(--bg); color: var(--text);
+         font: 14px/1.45 "IBM Plex Sans", sans-serif; -webkit-font-smoothing: antialiased; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; padding: 20px 22px 40px;
+          align-items: start; }
+  @media (max-width: 760px) { .grid { grid-template-columns: minmax(0, 1fr); } aside { order: -1; position: static; } }
+  section { padding: 0 0 18px; margin: 0 0 18px; border-bottom: 1px solid var(--line); }
+  section:last-child { border-bottom: 0; }
+  h2 { font-size: 15px; font-weight: 700; margin: 0 0 10px; text-wrap: balance; }
+  .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  label.check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); margin: 12px 0 0;
+                min-height: 32px; cursor: pointer; }
+  input[type=text], input[type=url], select, textarea {
+    width: 100%; background: var(--tile); color: var(--text); border: 1px solid var(--line); border-radius: 6px;
+    padding: 9px 10px; font: inherit; }
+  textarea { resize: vertical; min-height: 84px; font: 12px/1.5 "IBM Plex Mono", monospace; }
+  input[type=color] { width: 100%; height: 38px; padding: 2px; background: var(--tile); border: 1px solid var(--line);
+                      border-radius: 6px; cursor: pointer; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
+  input:hover, select:hover, textarea:hover { border-color: var(--line-btn); }
+  :focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  button { font: inherit; font-weight: 700; font-size: 13px; min-height: 36px; padding: 0 14px; border-radius: 6px;
+           border: 1px solid var(--line-btn); background: transparent; color: var(--text); cursor: pointer;
+           transition: background-color .15s, border-color .15s; }
+  button:hover { background: var(--tile); }
+  button:active { transform: translateY(1px); }
+  button:disabled { opacity: .5; cursor: default; transform: none; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+  button.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .chip { font-weight: 400; min-height: 32px; border-radius: 16px; color: var(--muted); }
+  .chip[aria-pressed=true] { background: var(--accent-soft); color: var(--text); border-color: var(--accent); }
+  .hint { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+  .hint code { font: 11px "IBM Plex Mono", monospace; color: var(--text); }
+  .status { font-size: 12px; color: var(--muted); min-height: 18px; margin: 6px 0 0; }
+  .status.ok { color: var(--ok); } .status.warn { color: var(--warn); } .status.err { color: var(--err); }
+  .num { font-variant-numeric: tabular-nums; color: var(--text); }
+  aside { position: sticky; top: 20px; display: flex; flex-direction: column; gap: 12px; }
+  .tabs { display: flex; gap: 4px; padding: 14px 22px 0; border-bottom: 1px solid var(--line); }
+  .tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 6px 6px 0 0; min-height: 44px;
+                 color: var(--muted); }
+  .tabs button[aria-selected=true] { color: var(--text); border-bottom-color: var(--cyan); }
+  .tabs button span { font-weight: 400; margin-left: 6px; font-variant-numeric: tabular-nums; }
+  .tabs button.dirty::after { content: "•"; color: var(--warn); margin-left: 6px; }
+  .stage-wrap { position: relative; }
+  /* --z : zoom de l'aperçu (boutons + et −) ; au-delà de 100 %, l'aperçu défile */
+  .stage { border: 1px solid var(--line); border-radius: 8px; padding: 22px 22px 52px; display: flex; overflow: auto;
+           max-height: calc(100dvh - 300px); min-height: 180px;
+           background: conic-gradient(var(--check) 25%, transparent 0 50%, var(--check) 0 75%, transparent 0) 0 0/20px 20px; }
+  .stage > * { flex: none; margin-inline: auto; }
+  .stage .card { width: calc(100% * var(--z, 1)); max-width: calc(290px * var(--z, 1)); }
+  .stage .scene-box { width: calc(100% * var(--z, 1)); border-radius: 4px; touch-action: none; }
+  .stage .scene-box.portrait { width: calc(62% * var(--z, 1)); }
+  .scene-box [data-m] { cursor: grab; }
+  .scene-box [data-m]:hover { outline: 6px dashed rgba(255, 255, 255, .55); outline-offset: 10px; }
+  .scene-box.dragging [data-m] { cursor: grabbing; }
+  .zoom { position: absolute; right: 8px; bottom: 8px; display: flex; align-items: center; gap: 2px; padding: 2px;
+          background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+  .zoom button { width: 36px; padding: 0; border: 0; font-size: 18px; }
+  .zoom span { font-size: 12px; min-width: 46px; text-align: center; }
+  body[data-layout="aurora"] .only-card, body[data-layout="aurora"] .stage .card,
+  body:not([data-layout="aurora"]) .only-aurora, body:not([data-layout="aurora"]) .stage .scene-box { display: none; }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .obs { display: flex; gap: 8px; }
+  .obs input { font: 12px "IBM Plex Mono", monospace; }
+  .blocks { display: flex; flex-direction: column; gap: 10px; }
+  .blk { border: 1px solid var(--line); border-radius: 6px; padding: 10px; background: var(--tile); }
+  .blk .top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .blk .type { width: auto; padding: 5px 8px; font-size: 12px; background: var(--bg); }
+  .blk .state { margin-left: auto; font-size: 12px; color: var(--muted); }
+  .blk .state.err { color: var(--err); }
+  .blk textarea { background: var(--bg); }
+  .empty { color: var(--muted); font-size: 13px; margin: 0; }
+  @media (prefers-reduced-motion: reduce) { button { transition: none; } }
+</style>
+<style id="userCss"></style>
+</head>
+<body>
+<nav class="tabs" role="tablist" aria-label="Format de la scène">
+  <button role="tab" data-f="landscape" aria-selected="true">Horizontal<span>1920 × 1080</span></button>
+  <button role="tab" data-f="portrait" aria-selected="false">Vertical<span>1080 × 1920</span></button>
+</nav>
+<main class="grid">
+  <div>
+    <section>
+      <h2>Mise en page</h2>
+      <div class="fields">
+        <div><label for="layout">Affichage</label>
+          <select id="layout"><option value="card">Carte seule</option>
+            <option value="aurora">Scène Aurora (plein écran)</option></select></div>
+        <div class="only-aurora"><label for="variant">Variante</label>
+          <select id="variant"><option value="signature">Signature</option><option value="aurora">Aurora, plus intense</option>
+            <option value="premium">Premium, plus sobre</option></select></div>
+        <div class="only-aurora"><label for="decor">Autour du panneau</label>
+          <select id="decor"><option value="stars">Étoiles</option><option value="logos">Logos Lumea flottants</option>
+            <option value="both">Étoiles et logos Lumea</option><option value="none">Rien, fond transparent</option></select></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Lien du QR code</h2>
+      <label for="url">Adresse ouverte au scan (par défaut : le lien de la campagne)</label>
+      <input type="url" id="url" spellcheck="false">
+      <p class="status" id="urlErr" role="alert"></p>
+      <div class="chips" id="presets" aria-label="Styles prêts"></div>
+    </section>
+
+    <section class="only-aurora">
+      <h2>Textes de la scène</h2>
+      <div class="fields">
+        <div><label for="aTop">Titre du panneau</label><input type="text" id="aTop" maxlength="30"></div>
+        <div><label for="aEyebrow">Petite ligne à droite</label><input type="text" id="aEyebrow" maxlength="40"></div>
+        <div><label for="aLine1">Grande phrase</label><input type="text" id="aLine1" maxlength="40"></div>
+        <div><label for="aLine2">Suite en turquoise</label><input type="text" id="aLine2" maxlength="40"></div>
+        <div><label for="aText">Phrase d'appel</label><input type="text" id="aText" maxlength="90"></div>
+        <div><label for="aFoot">Ligne du bas</label><input type="text" id="aFoot" maxlength="50"></div>
+      </div>
+    </section>
+
+    <section class="only-aurora">
+      <h2>Taille et position</h2>
+      <p class="hint">Glisse un texte ou le QR code dans l'aperçu pour le déplacer.</p>
+      <div class="fields" id="sizes"></div>
+      <div class="row"><button id="partsReset">Remettre tailles et positions</button></div>
+    </section>
+
+    <section class="only-card">
+      <h2>Texte</h2>
+      <div class="fields">
+        <div><label for="title">Titre</label><input type="text" id="title" maxlength="60"></div>
+        <div><label for="titleAccent">Mot en dégradé</label><input type="text" id="titleAccent" maxlength="40"></div>
+        <div><label for="subtitle">Sous-titre</label><input type="text" id="subtitle" maxlength="90"></div>
+        <div><label for="font">Police</label><select id="font"></select></div>
+      </div>
+      <label class="check"><input type="checkbox" id="showUrl"> Afficher l'adresse sous le QR code</label>
+    </section>
+
+    <section>
+      <h2>Couleurs</h2>
+      <div class="fields">
+        <div><label for="bgFrom">Fond haut</label><input type="color" id="bgFrom"></div>
+        <div><label for="bgTo">Fond bas</label><input type="color" id="bgTo"></div>
+        <div><label for="accentFrom">Dégradé, début</label><input type="color" id="accentFrom"></div>
+        <div><label for="accentTo">Dégradé, fin</label><input type="color" id="accentTo"></div>
+        <div><label for="fg">Points du QR</label><input type="color" id="fg"></div>
+        <div><label for="plate">Fond du QR</label><input type="color" id="plate"></div>
+      </div>
+      <label class="check only-card"><input type="checkbox" id="transparent"> Fond transparent (seuls le texte et le QR restent dans OBS)</label>
+    </section>
+
+    <section>
+      <h2>Forme et mouvement</h2>
+      <div class="fields">
+        <div><label for="qrStyle">Forme des points</label>
+          <select id="qrStyle"><option value="square">Carrés</option><option value="rounded">Carrés arrondis</option>
+            <option value="dots">Ronds</option><option value="diamond">Losanges</option>
+            <option value="plus">Croix (+)</option><option value="cross">Croix (×)</option>
+            <option value="heart">Cœurs</option><option value="star">Étoiles</option>
+            <option value="lumea">Étoiles Lumea</option><option value="lumeaMix">Étoiles Lumea mélangées</option></select></div>
+        <div><label for="animation">Animation</label>
+          <select id="animation"><option value="none">Aucune</option><option value="pulse">Battement</option>
+            <option value="float">Flottement</option><option value="glow">Halo</option><option value="scan">Scan</option>
+            <option value="shine">Reflet</option></select></div>
+        <div><label for="radius">Arrondi de la carte : <span class="num" id="radiusV"></span></label>
+          <input type="range" id="radius" min="0" max="12" step="1"></div>
+        <div><label for="ecc">Correction d'erreur</label>
+          <select id="ecc"><option value="L">L, 7 %</option><option value="M">M, 15 %</option>
+            <option value="Q">Q, 25 %</option><option value="H">H, 30 % (le plus solide)</option></select></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>CSS personnalisé</h2>
+      <textarea id="css" spellcheck="false" maxlength="4000" placeholder=".qr{animation:tourne 6s linear infinite}
+@keyframes tourne{to{transform:rotate(360deg)}}"></textarea>
+      <div class="row">
+        <button class="primary" id="cssApply">Appliquer le CSS</button>
+        <button id="cssReset">Effacer</button>
+      </div>
+      <p class="hint">Cibles : <code>.card</code> la carte, <code>.qr</code> le QR seul, <code>.fx</code> le calque
+        d'effets. Les <code>@keyframes</code> marchent aussi.</p>
+    </section>
+
+    <section>
+      <h2>Blocs de code</h2>
+      <div id="blocks" class="blocks"></div>
+      <div class="row">
+        <button id="addCss">Ajouter du CSS</button>
+        <button id="addHtml">Ajouter du HTML</button>
+        <button id="addSvg">Ajouter du SVG</button>
+        <button id="addJs">Ajouter du JavaScript</button>
+      </div>
+      <p class="hint">Le code tourne dans la carte, ici et dans OBS. Un bloc JavaScript reçoit <code>api</code> :
+        <code>api.card</code>, <code>api.qr</code>, <code>api.fx</code>, <code>api.html</code>, <code>api.config</code>
+        et <code>api.onCleanup(fn)</code> pour arrêter ses minuteurs.</p>
+    </section>
+  </div>
+
+  <aside>
+    <div class="stage-wrap">
+      <div class="stage" id="stage">
+        <div class="card" id="card"><canvas id="base"></canvas><canvas id="qr" class="qr"></canvas>
+          <div class="html" id="html"></div><div class="fx" id="fx"></div></div>
+        <div class="scene-box" id="sceneBox"></div>
+      </div>
+      <div class="zoom" role="group" aria-label="Zoom de l'aperçu">
+        <button id="zoomOut" aria-label="Dézoomer">−</button><span class="num" id="zoomV">100 %</span>
+        <button id="zoomIn" aria-label="Zoomer">+</button>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="primary" id="saveBtn">Enregistrer pour OBS</button>
+      <button id="pngBtn">Télécharger le PNG</button>
+    </div>
+    <p class="status" id="saveStatus" role="status"></p>
+    <div>
+      <label for="obsUrl">Adresse à coller dans une source navigateur d'OBS</label>
+      <div class="obs"><input type="text" id="obsUrl" readonly><button id="copyBtn">Copier</button></div>
+      <p class="hint"><span id="sizeHint"></span> OBS affiche la dernière carte enregistrée, deux secondes
+        après l'enregistrement.</p>
+    </div>
+  </aside>
+</main>
+
+<script src="/widgets/qr/qr.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const theme = new URLSearchParams(location.search).get("theme");
+  document.documentElement.dataset.theme = theme === "light" ? "light" : "dark";
+
+  // même liste que lumea/core/qr.py FONTS : le serveur refuse les autres
+  const FONTS = ["Montserrat Black", "Anton", "Lilita One", "Fredoka", "Exo 2", "Creepster", "Minecrafter"];
+  const PRESETS = {
+    "Aurora": { bgFrom: "#113984", bgTo: "#05143A", accentFrom: "#66E8E2", accentTo: "#00E8D5", fg: "#05143A", plate: "#FFFFFF", font: "Montserrat Black" },
+    "Lumea": { bgFrom: "#0E1535", bgTo: "#070C26", accentFrom: "#3DD9E8", accentTo: "#1F4FE0", fg: "#070C26", plate: "#FFFFFF", font: "Montserrat Black" },
+    "Ultraviolet": { bgFrom: "#2a2358", bgTo: "#0f0e1f", accentFrom: "#7c6cff", accentTo: "#e35fd0", fg: "#12102b", plate: "#ffffff", font: "Montserrat Black" },
+    "Violet stream": { bgFrom: "#3b1d7a", bgTo: "#17102b", accentFrom: "#a970ff", accentTo: "#f5f3ff", fg: "#1c0f36", plate: "#ffffff", font: "Lilita One" },
+    "Néon vert": { bgFrom: "#05140d", bgTo: "#000000", accentFrom: "#39ff88", accentTo: "#b6ff4a", fg: "#05140d", plate: "#c8ffd9", font: "Anton" },
+    "Noir et or": { bgFrom: "#1a1509", bgTo: "#0a0805", accentFrom: "#f0c14b", accentTo: "#fff3c4", fg: "#1a1509", plate: "#fdf7e3", font: "Exo 2" },
+    "Papier clair": { bgFrom: "#faf7f2", bgTo: "#ece5da", accentFrom: "#c2410c", accentTo: "#ea580c", fg: "#1f1b16", plate: "#ffffff", font: "Fredoka" },
+  };
+  const CTRL = ["layout", "variant", "decor", "aTop", "aEyebrow", "aLine1", "aLine2", "aText", "aFoot", "url", "title", "titleAccent", "subtitle", "font", "bgFrom", "bgTo", "accentFrom", "accentTo", "fg",
+                "plate", "qrStyle", "animation", "ecc", "css"];
+  const BOOL = ["showUrl", "transparent"];
+  const LANGS = { css: "CSS", html: "HTML", svg: "SVG", js: "JavaScript" };
+  const PLACEHOLDER = {
+    css: ".qr{animation:tourne 6s linear infinite}\n@keyframes tourne{to{transform:rotate(360deg)}}",
+    html: '<div style="position:absolute;top:8px;right:12px;font:800 14px sans-serif;color:#fff">LIVE</div>',
+    svg: '<svg viewBox="0 0 100 100" style="position:absolute;width:60px;top:8px;left:8px"><circle cx="50" cy="50" r="40" fill="#3DD9E8"/></svg>',
+    js: "api.onCleanup(() => clearInterval(t));\nconst t = setInterval(() => {\n  api.qr.style.filter = 'hue-rotate(' + (Date.now() / 20 % 360) + 'deg)';\n}, 50);",
+  };
+  const els = { card: $("card"), base: $("base"), qr: $("qr"), html: $("html"), fx: $("fx"), css: $("userCss") };
+
+  // deux versions enregistrées à part : un onglet chacune, une adresse OBS chacune
+  const PARTS = { top: "Titre du panneau", eyebrow: "Petite ligne", title: "Grande phrase", text: "Phrase d'appel",
+                  foot: "Ligne du bas", qr: "QR code" };
+  let fmt = "landscape", zoom = 1;
+  const cfgs = {}, saveds = {};
+  let cfg = null, preset = null, saved = "", blockSeq = 0, seq = 0, errors = {};
+  FONTS.forEach(f => { const o = document.createElement("option"); o.value = o.textContent = f; $("font").append(o); });
+  Object.keys(PARTS).forEach(m => {
+    const d = document.createElement("div");
+    d.innerHTML = '<label for="sz-' + m + '"></label><input type="range" id="sz-' + m + '" min="50" max="200" step="5">';
+    d.firstChild.append(PARTS[m] + " ", Object.assign(document.createElement("span"), { className: "num", id: "szv-" + m }));
+    $("sizes").append(d);
+    $("sz-" + m).addEventListener("input", e => {
+      const v = +e.target.value;
+      if (v === 100) delete cfg.sizes[m]; else cfg.sizes[m] = v;
+      $("szv-" + m).textContent = v + " %";
+      render();
+    });
+  });
+
+  const say = (el, text, cls) => { el.className = "status" + (cls ? " " + cls : ""); el.textContent = text; };
+  const current = () => JSON.stringify(cfg);
+  function showDirty() {
+    if (current() !== saved) say($("saveStatus"), "Modifications pas encore envoyées à OBS.", "warn");
+    else if ($("saveStatus").classList.contains("warn")) say($("saveStatus"), "");
+    document.querySelectorAll(".tabs button").forEach(b => {
+      const f = b.dataset.f;
+      b.classList.toggle("dirty", f === fmt ? current() !== saved : JSON.stringify(cfgs[f]) !== saveds[f]);
+    });
+  }
+
+  function toForm() {
+    CTRL.forEach(k => { $(k).value = cfg[k]; });
+    BOOL.forEach(k => { $(k).checked = !!cfg[k]; });
+    $("radius").value = cfg.radius; $("radiusV").textContent = cfg.radius;
+    Object.keys(PARTS).forEach(m => {
+      const v = cfg.sizes[m] || 100;
+      $("sz-" + m).value = v; $("szv-" + m).textContent = v + " %";
+    });
+    $("obsUrl").value = location.origin + "/widget/qr" + (fmt === "portrait" ? "?f=portrait" : "");
+    document.querySelectorAll(".chip").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.p === preset)));
+  }
+  function fromForm() {
+    CTRL.forEach(k => { cfg[k] = $(k).value; });
+    BOOL.forEach(k => { cfg[k] = $(k).checked; });
+    cfg.radius = +$("radius").value; $("radiusV").textContent = cfg.radius;
+    render();
+  }
+
+  // chaque rendu attend le QR du serveur et les polices ; un rendu plus récent annule le précédent
+  async function render() {
+    const mine = ++seq;
+    let rows;
+    try {
+      rows = await QR.matrix(cfg);
+      say($("urlErr"), "");
+    } catch (e) {
+      if (mine === seq) say($("urlErr"), e.message, "err");
+      return;
+    }
+    await QR.fonts(cfg);
+    if (mine !== seq) return;
+    const aurora = cfg.layout === "aurora";
+    document.body.dataset.layout = cfg.layout;
+    $("sizeHint").textContent = "Taille de la source : " + (!aurora ? "800 × 1000." :
+      cfg.format === "portrait" ? "1080 × 1920, sur toute la scène." : "1920 × 1080, sur toute la scène.");
+    $("pngBtn").disabled = aurora;
+    $("pngBtn").title = aurora ? "Le PNG existe pour la carte seule. Pour la scène, fais une capture dans OBS." : "";
+    errors = aurora ? QR.scene($("sceneBox"), cfg, rows, els.css) : QR.draw(els, cfg, rows, 760);
+    document.querySelectorAll(".blk").forEach(el => el.refresh && el.refresh());
+    showDirty();
+  }
+
+  CTRL.concat(BOOL).concat(["radius"]).forEach(k => {
+    if (k === "css") return;  // le CSS s'applique avec son bouton, pas à chaque lettre
+    $(k).addEventListener("input", () => {
+      preset = null;
+      document.querySelectorAll(".chip").forEach(b => b.setAttribute("aria-pressed", "false"));
+      fromForm();
+    });
+  });
+  $("css").addEventListener("input", () => { cfg.css = $("css").value; showDirty(); });
+  $("cssApply").onclick = () => { cfg.cssApplied = cfg.css; render(); };
+  $("partsReset").onclick = () => { cfg.sizes = {}; cfg.pos = {}; toForm(); render(); };
+
+  // onglets Horizontal / Vertical : chacun garde ses réglages, même non enregistrés
+  document.querySelectorAll(".tabs button").forEach(b => {
+    b.onclick = () => {
+      if (!cfg || b.dataset.f === fmt) return;
+      cfgs[fmt] = cfg; saveds[fmt] = saved;
+      fmt = b.dataset.f; cfg = cfgs[fmt]; saved = saveds[fmt]; preset = null;
+      document.querySelectorAll(".tabs button").forEach(x => x.setAttribute("aria-selected", String(x === b)));
+      say($("saveStatus"), "");
+      toForm(); drawBlocks(); render();
+    };
+  });
+
+  // zoom de l'aperçu
+  function setZoom(z) {
+    zoom = Math.min(4, Math.max(1, z));
+    $("stage").style.setProperty("--z", zoom);
+    $("zoomV").textContent = Math.round(zoom * 100) + " %";
+    $("zoomOut").disabled = zoom <= 1; $("zoomIn").disabled = zoom >= 4;
+  }
+  $("zoomIn").onclick = () => setZoom(zoom + 0.5);
+  $("zoomOut").onclick = () => setZoom(zoom - 0.5);
+  setZoom(1);
+
+  // glisser un texte ou le QR dans l'aperçu : décalage en pixels de la scène réelle
+  let drag = null;
+  const box = $("sceneBox");
+  box.addEventListener("pointerdown", e => {
+    const el = e.target.closest("[data-m]");
+    if (!el || !cfg || e.button !== 0) return;
+    const m = el.dataset.m;
+    drag = { el: el, m: m, x: e.clientX, y: e.clientY, p: cfg.pos[m] || [0, 0], now: null,
+             s: box.getBoundingClientRect().width / (cfg.format === "portrait" ? 1080 : 1920) };
+    el.setPointerCapture(e.pointerId);
+    box.classList.add("dragging");
+    e.preventDefault();
+  });
+  box.addEventListener("pointermove", e => {
+    if (!drag) return;
+    const clamp = v => Math.max(-1920, Math.min(1920, Math.round(v)));
+    drag.now = [clamp(drag.p[0] + (e.clientX - drag.x) / drag.s), clamp(drag.p[1] + (e.clientY - drag.y) / drag.s)];
+    drag.el.style.left = drag.now[0] + "px"; drag.el.style.top = drag.now[1] + "px";
+  });
+  const drop = () => {
+    if (!drag) return;
+    if (drag.now) cfg.pos[drag.m] = drag.now;
+    drag = null;
+    box.classList.remove("dragging");
+    render();
+  };
+  box.addEventListener("pointerup", drop);
+  box.addEventListener("pointercancel", drop);
+  $("cssReset").onclick = () => { cfg.css = ""; cfg.cssApplied = ""; $("css").value = ""; render(); };
+
+  Object.keys(PRESETS).forEach(name => {
+    const b = document.createElement("button");
+    b.className = "chip"; b.textContent = name; b.dataset.p = name; b.setAttribute("aria-pressed", "false");
+    b.onclick = () => { Object.assign(cfg, PRESETS[name]); preset = name; toForm(); render(); };
+    $("presets").append(b);
+  });
+
+  // --- blocs de code : brouillon tapé, puis « Appliquer » le fait tourner dans la carte
+  function addBlock(type) {
+    cfg.blocks.push({ id: ++blockSeq, type: type, draft: "", applied: "" });
+    drawBlocks(); render();
+  }
+  function drawBlocks() {
+    const box = $("blocks");
+    box.textContent = "";
+    if (!cfg.blocks.length) {
+      const p = document.createElement("p");
+      p.className = "empty";
+      p.textContent = "Aucun bloc pour l'instant.";
+      box.append(p);
+      return;
+    }
+    cfg.blocks.forEach(b => {
+      const el = document.createElement("div");
+      el.className = "blk";
+      const top = document.createElement("div"); top.className = "top";
+      const sel = document.createElement("select"); sel.className = "type"; sel.setAttribute("aria-label", "Langage du bloc");
+      Object.keys(LANGS).forEach(k => { const o = document.createElement("option"); o.value = k; o.textContent = LANGS[k]; sel.append(o); });
+      sel.value = b.type;
+      const state = document.createElement("span"); state.className = "state";
+      top.append(sel, state);
+      const ta = document.createElement("textarea");
+      ta.spellcheck = false; ta.maxLength = 4000; ta.value = b.draft;
+      ta.setAttribute("aria-label", "Code du bloc");
+      const row = document.createElement("div"); row.className = "row";
+      const mk = (text, cls, fn) => { const x = document.createElement("button"); x.textContent = text; if (cls) x.className = cls; x.onclick = fn; row.append(x); };
+      el.refresh = () => {
+        ta.placeholder = PLACEHOLDER[b.type];
+        const err = errors[b.id];
+        state.className = "state" + (err ? " err" : "");
+        state.textContent = err ? "Erreur : " + err : !b.applied ? "Vide" : ta.value === b.applied ? "Appliqué" : "Pas encore appliqué";
+      };
+      sel.onchange = () => { b.type = sel.value; b.applied = ""; render(); };
+      ta.oninput = () => { b.draft = ta.value; el.refresh(); showDirty(); };
+      mk("Appliquer", "primary", () => { b.applied = b.draft; render(); });
+      mk("Effacer", "", () => { b.draft = b.applied = ta.value = ""; render(); });
+      mk("Supprimer", "", () => { cfg.blocks = cfg.blocks.filter(x => x !== b); drawBlocks(); render(); });
+      el.append(top, ta, row);
+      el.refresh();
+      box.append(el);
+    });
+  }
+  $("addCss").onclick = () => addBlock("css");
+  $("addHtml").onclick = () => addBlock("html");
+  $("addSvg").onclick = () => addBlock("svg");
+  $("addJs").onclick = () => addBlock("js");
+
+  // --- enregistrer pour OBS, PNG, adresse
+  $("saveBtn").onclick = async () => {
+    const st = $("saveStatus");
+    $("saveBtn").disabled = true;
+    say(st, "Enregistrement…");
+    try {
+      const body = current(), f = fmt;  // l'onglet peut changer pendant l'envoi
+      const r = await fetch("/api/qr?f=" + f, { method: "PUT", headers: { "Content-Type": "application/json" }, body: body });
+      if (r.ok) {
+        saveds[f] = body;
+        if (f === fmt) saved = body;
+        say(st, "Enregistré : OBS affiche la version " + (f === "portrait" ? "verticale." : "horizontale."), "ok");
+        showDirty();
+      }
+      else if (r.status === 413) say(st, "Trop de code à enregistrer : allège les blocs ou le CSS.", "err");
+      else {
+        const d = (await r.json().catch(() => ({}))).detail;
+        if (typeof d === "string") { say(st, d, "err"); return; }
+        const where = Array.isArray(d) && d[0] ? " (" + d[0].loc.slice(1).join(" › ") + ")" : "";
+        say(st, "Réglage refusé par Lumea" + where + ".", "err");
+      }
+    } catch (e) {
+      say(st, "Lumea ne répond pas : le serveur est peut-être arrêté.", "err");
+    } finally { $("saveBtn").disabled = false; }
+  };
+  $("pngBtn").onclick = async () => {
+    try {
+      const c = document.createElement("canvas");
+      QR.panel(c, cfg, 1560, "all", await QR.matrix(cfg));
+      const a = document.createElement("a");
+      const slug = (cfg.title + "-" + cfg.titleAccent).trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "qr";
+      a.download = slug + ".png";
+      a.href = c.toDataURL("image/png");
+      a.click();
+      say($("saveStatus"), "PNG enregistré dans le dossier Téléchargements.", "ok");
+    } catch (e) {
+      say($("saveStatus"), e.message || "PNG impossible.", "err");
+    }
+  };
+  $("copyBtn").onclick = async () => {
+    try { await navigator.clipboard.writeText($("obsUrl").value); say($("saveStatus"), "Adresse copiée.", "ok"); }
+    catch (e) { $("obsUrl").select(); say($("saveStatus"), "Copie refusée : l'adresse est sélectionnée, fais Ctrl+C.", "warn"); }
+  };
+
+  (async () => {
+    try {
+      for (const f of ["landscape", "portrait"]) {
+        const r = await fetch("/api/qr?f=" + f, { cache: "no-store" });
+        if (!r.ok) throw new Error(String(r.status));
+        cfgs[f] = await r.json();
+        saveds[f] = JSON.stringify(cfgs[f]);
+      }
+    } catch (e) {
+      say($("saveStatus"), "Lumea ne répond pas : le serveur est peut-être arrêté.", "err");
+      return;
+    }
+    cfg = cfgs[fmt]; saved = saveds[fmt];
+    blockSeq = cfgs.landscape.blocks.concat(cfgs.portrait.blocks).reduce((m, b) => Math.max(m, b.id), 0);
+    toForm(); drawBlocks(); render();
+  })();
+</script>
+</body>
+</html>

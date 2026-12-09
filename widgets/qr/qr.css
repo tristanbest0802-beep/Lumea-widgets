@@ -1,0 +1,123 @@
+/* Carte QR code : calques et animations, communs à l'éditeur et à la page OBS. */
+@import url("/widgets/fonts/fonts.css");
+@font-face { font-family: "Montserrat Black"; font-weight: 900; font-display: block;
+             src: url("/app-fonts/Montserrat-Black.ttf") format("truetype"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 400; font-display: block;
+             src: url("/app-fonts/IBMPlexMono-Regular.ttf") format("truetype"); }
+
+.card { position: relative; overflow: hidden; --glow: #3DD9E8; }
+.card canvas { display: block; width: 100%; height: auto; }
+.card .qr { position: absolute; transform-origin: 50% 50%; }
+.card .html, .card .fx { position: absolute; inset: 0; pointer-events: none; }
+
+.anim-pulse { animation: qr-pulse 2.4s ease-in-out infinite; }
+.anim-float { animation: qr-float 4s ease-in-out infinite; }
+.anim-glow { animation: qr-glow 2.2s ease-in-out infinite; }
+@keyframes qr-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035); } }
+@keyframes qr-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+@keyframes qr-glow { 0%, 100% { box-shadow: 0 0 0 transparent; } 50% { box-shadow: 0 0 46px var(--glow); } }
+.fx-scan::after { content: ""; position: absolute; left: 0; right: 0; height: 14%;
+  background: linear-gradient(180deg, transparent, rgba(255, 255, 255, .5), transparent);
+  animation: qr-scan 2.6s linear infinite; }
+@keyframes qr-scan { 0% { top: -14%; } 100% { top: 100%; } }
+.fx-shine::after { content: ""; position: absolute; top: -60%; bottom: -60%; width: 36%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .35), transparent);
+  transform: rotate(18deg); animation: qr-shine 3.4s ease-in-out infinite; }
+@keyframes qr-shine { 0% { left: -45%; } 55%, 100% { left: 125%; } }
+
+/* ---- Scène Aurora (kit LUMEA Aurora) : dessinée à sa vraie taille, 1920 x 1080 ou 1080 x 1920, puis mise à
+   l'échelle d'un bloc (transform) : mêmes proportions dans l'aperçu et dans OBS. ---- */
+@font-face { font-family: "Montserrat ExtraBold"; font-weight: 800; font-display: block;
+             src: url("/app-fonts/Montserrat-ExtraBold.ttf") format("truetype"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-display: block;
+             src: url("/app-fonts/IBMPlexSans-Regular.ttf") format("truetype"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 700; font-display: block;
+             src: url("/app-fonts/IBMPlexSans-Bold.ttf") format("truetype"); }
+.scene-box { position: relative; overflow: hidden; aspect-ratio: 16 / 9; }
+.scene-box.portrait { aspect-ratio: 9 / 16; }
+.scene { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; isolation: isolate;
+  transform-origin: 0 0; color: #edf4ff; font-family: "IBM Plex Sans", sans-serif; }
+.scene.portrait { width: 1080px; height: 1920px; }
+.scene .layer { position: absolute; pointer-events: none; }
+/* Pas de coupure « réduire les animations » ici : ce réglage est celui du PC du streamer, pas des spectateurs,
+   et l'animation est le contenu même de l'overlay. L'éditeur garde la sienne pour ses boutons. */
+/* autour du panneau : transparent (le jeu se voit derrière), seulement le ciel étoilé */
+.scene .sky { position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  /* fondu sur les bords : le ciel s'efface avant le bord de la source, on ne voit jamais de coupure */
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent),
+    linear-gradient(to bottom, transparent, #000 9%, #000 91%, transparent);
+  -webkit-mask-composite: source-in; mask-composite: intersect; }
+.scene .star { position: absolute; border-radius: 50%; opacity: var(--o);
+  background: radial-gradient(circle, #fff 0 22%, var(--c) 38%, transparent 70%);
+  animation: star-twinkle var(--d) ease-in-out var(--w) infinite; }
+.scene .star.big { border-radius: 0; background: none; animation-name: star-sparkle; }
+.scene .star.big::before { content: ""; position: absolute; inset: -60%; border-radius: 50%;
+  background: radial-gradient(circle, var(--c) 0, transparent 62%); opacity: .55; }
+.scene .star.big::after { content: ""; position: absolute; inset: 0;
+  background: url("/widgets/qr/aurora/etoile-lumea.svg") center / contain no-repeat; }
+.scene .logo-float { position: absolute; height: auto; opacity: var(--o); transform: rotate(var(--r));
+  animation: logo-float var(--d) ease-in-out var(--w) infinite; }
+@keyframes logo-float { 0%, 100% { transform: translate(0, 0) rotate(var(--r)); opacity: var(--o); }
+  50% { transform: translate(6px, -24px) rotate(calc(var(--r) + 7deg)); opacity: calc(var(--o) * .7); } }
+@keyframes star-twinkle { 0%, 100% { opacity: var(--o); transform: scale(1); }
+  50% { opacity: calc(var(--o) * .25); transform: scale(.6); } }
+@keyframes star-sparkle { 0%, 100% { opacity: var(--o); transform: scale(1) rotate(0deg); }
+  50% { opacity: calc(var(--o) * .45); transform: scale(.72) rotate(12deg); } }
+.scene .don-panel { position: absolute; z-index: 3; left: 50%; top: 52%; transform: translate(-50%, -50%);
+  width: 62.5%; height: 60%; padding: 3.2% 4.1%; border: 1px solid var(--line); border-radius: 24px;
+  background: linear-gradient(135deg, var(--bg1), var(--bg2) 58%);
+  box-shadow: 0 0 46px var(--glow), inset 0 0 40px rgba(48, 120, 255, .12); backdrop-filter: blur(8px);
+  overflow: hidden; }
+.scene .panel-aurora { position: absolute; left: -10%; top: -30%; width: 120%; height: 90%; z-index: 0; opacity: .55;
+  pointer-events: none; animation: aurora-drift 24s ease-in-out infinite alternate; }
+.scene .panel-top, .scene .panel-bottom { position: relative; z-index: 1; }
+.scene .panel-top { display: flex; align-items: center; gap: 16px; border-bottom: 1px solid var(--line2);
+  padding-bottom: 2.4%; }
+.scene .panel-top p { font: 800 calc(42px * var(--k, 1)) "Montserrat ExtraBold", sans-serif; letter-spacing: .16em; margin: 0; color: var(--ink); }
+.scene .brand-star { width: calc(58px * var(--k, 1)); height: auto; filter: drop-shadow(0 0 12px rgba(0, 220, 220, .6)); }
+.scene .eyebrow { margin-left: auto; color: var(--acc); font-size: calc(17px * var(--k, 1)); font-weight: 700; letter-spacing: .2em; }
+.scene .panel-bottom { height: 78%; display: flex; align-items: center; justify-content: space-between; gap: 5%; }
+.scene .message h1 { font: 800 calc(62px * var(--k, 1))/1.04 "Montserrat ExtraBold", sans-serif; margin: 0 0 18px; letter-spacing: -.03em;
+  text-wrap: balance; color: var(--ink); }
+.scene .message h1 em { font-style: normal; color: var(--acc); }
+.scene .message p { font-size: calc(22px * var(--k, 1)); color: var(--ink2); margin: 0 0 22px; }
+.scene .message small { font-size: calc(13px * var(--k, 1)); font-weight: 700; letter-spacing: .17em; color: var(--ink3); }
+.scene .rule { display: block; width: 74px; height: 2px; background: var(--acc2); margin-bottom: 17px; }
+.scene .aq-wrap { position: relative; flex: none; width: calc(400px * var(--k, 1)); filter: drop-shadow(0 12px 25px rgba(0, 0, 0, .24)); }
+.scene .aq-wrap canvas { display: block; width: 100%; height: auto; }
+.scene .aq-wrap .fx { border-radius: 8%; overflow: hidden; }
+.scene [data-m] { position: relative; }  /* left/top : déplacement choisi dans l'éditeur */
+.scene .html { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+.scene .logo-star { z-index: 4; width: 8%; height: auto; inset: auto 7% 9% auto; opacity: .8;
+  filter: drop-shadow(0 0 16px #00d9d4); animation: aurora-float 7s ease-in-out infinite; }
+.scene .shooting-star { z-index: 5; width: 34%; height: auto; inset: auto auto 8% -36%; opacity: 0;
+  animation: aurora-shoot 26s linear infinite; }
+.scene .shooting-star.s2 { width: 22%; inset: 6% auto auto -24%; animation-duration: 37s; animation-delay: -15s; }
+@keyframes aurora-float { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-16px) rotate(4deg); } }
+@keyframes aurora-drift { 0% { transform: translateX(-1.3%) scale(1.02); } 100% { transform: translateX(1.3%) scale(1.04); } }
+@keyframes aurora-shoot { 0%, 90% { transform: translate(0, 0); opacity: 0; } 91% { opacity: .95; }
+  97% { transform: translate(420%, -250%); opacity: .9; } 98%, 100% { transform: translate(440%, -270%); opacity: 0; } }
+/* variantes du kit : mêmes calques, autre intensité */
+.scene.v-aurora .panel-aurora { opacity: .85; filter: saturate(1.25); }
+.scene.v-aurora .don-panel { top: 57%; width: 65%; height: 58%;
+  box-shadow: 0 0 75px var(--glow), inset 0 0 50px rgba(0, 204, 255, .16); }
+.scene.v-premium .panel-aurora { opacity: .3; filter: saturate(.8); }
+.scene.v-premium .sky { opacity: .75; }
+.scene.v-premium .don-panel { width: 59%; height: 56%; border-radius: 14px;
+  box-shadow: 0 18px 70px rgba(0, 0, 0, .35), inset 0 0 30px rgba(65, 126, 255, .08); }
+/* vertical 1080 x 1920 : panneau en colonne, QR code en grand sous le message */
+.scene.portrait .don-panel, .scene.portrait.v-aurora .don-panel, .scene.portrait.v-premium .don-panel {
+  top: 55%; width: 86%; height: auto; padding: 64px 60px 72px; }
+.scene.portrait .panel-top { flex-wrap: wrap; padding-bottom: 32px; }
+.scene.portrait .panel-top p { font-size: calc(50px * var(--k, 1)); }
+.scene.portrait .brand-star { width: calc(66px * var(--k, 1)); }
+.scene.portrait .eyebrow { margin-left: 0; width: 100%; font-size: calc(21px * var(--k, 1)); }
+.scene.portrait .panel-bottom { height: auto; flex-direction: column; gap: 52px; padding-top: 52px; text-align: center; }
+.scene.portrait .message h1 { font-size: calc(78px * var(--k, 1)); }
+.scene.portrait .message p { font-size: calc(30px * var(--k, 1)); }
+.scene.portrait .message small { font-size: calc(17px * var(--k, 1)); }
+.scene.portrait .rule { margin: 0 auto 20px; }
+.scene.portrait .aq-wrap { width: calc(560px * var(--k, 1)); }
+.scene.portrait .logo-star { width: 14%; inset: auto 6% 4% auto; }
+.scene.portrait .shooting-star { width: 62%; inset: auto auto 30% -64%; }
+.scene.portrait .shooting-star.s2 { width: 44%; inset: 8% auto auto -46%; }
